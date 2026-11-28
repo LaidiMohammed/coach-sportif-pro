@@ -1,0 +1,85 @@
+/* Tailwind imports and base styles */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom variables */
+:root {
+  --ink: #0B1120;
+  --surface: #111A2D;
+  --surface-2: #17233B;
+  --line: #263654;
+  --line-2: #385078;
+  --text: #EDF2FB;
+  --muted: #9AABC8;
+  --paper: #F8FAFC;
+  --paper-ink: #0F1A30;
+  --paper-muted: #52617D;
+  --paper-line: #DCE3EE;
+  --green: #10B981;
+  --green-deep: #047857;
+  --amber: #F59E0B;
+  --amber-deep: #92520A;
+  --red: #F87171;
+}
+
+/* Base styles */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--text);
+  font: 400 15px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+}
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ... continue with the rest of your CSS */

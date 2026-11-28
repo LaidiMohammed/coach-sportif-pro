@@ -3,17 +3,507 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ProCoach — Coach Sportif Pro IA</title>
+  <title>Coach Sportif Pro</title>
+  <meta name="theme-color" content="#0B1120" />
+  <link rel="icon" href="data:image/x-icon" />
+  <style>
+    :root {
+      --ink: #0B1120;
+      --surface: #111A2D;
+      --surface-2: #17233B;
+      --line: #263654;
+      --line-2: #385078;
+      --text: #EDF2FB;
+      --muted: #9AABC8;
+      --paper: #F8FAFC;
+      --paper-ink: #0F1A30;
+      --paper-muted: #52617D;
+      --paper-line: #DCE3EE;
+      --green: #10B981;
+      --green-deep: #047857;
+      --amber: #F59E0B;
+      --amber-deep: #92520A;
+      --red: #F87171;
+      --sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+      --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+      --top: 68px;
+      --ease: cubic-bezier(.2,.75,.25,1);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--ink);color:var(--text);font:400 15px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+    button,input,textarea{font:inherit;color:inherit}
+    button{cursor:pointer}
+    h1,h2,h3,h4,p{margin:0}
+    h1,h2,h3{text-wrap:balance;line-height:1.15;letter-spacing:-.02em}
+    :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+    .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    [hidden]{display:none!important}
+
+    /* ───────────── 2. Barre du haut ───────────── */
+    .top{position:sticky;top:0;z-index:30;height:var(--top);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;background:rgba(11,17,32,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;letter-spacing:-.02em;white-space:nowrap}
+    .brand svg{width:34px;height:34px}
+    .switch{display:flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+    .switch button{border:0;background:transparent;color:var(--muted);padding:7px 14px;border-radius:8px;font-weight:600;font-size:13px;white-space:nowrap;transition:background .2s,color .2s}
+    .switch button:hover{color:var(--text)}
+    .switch button[aria-current="step"]{background:var(--green);color:#04251a}
+    .switch .n{font-family:var(--mono);margin-right:4px}
+
+    /* ───────────── 3. Mise en page ───────────── */
+    .layout{display:grid;grid-template-columns:minmax(340px,35%) minmax(0,1fr);align-items:start}
+
+    /* ───────────── 4. Scène du coach ───────────── */
+    .stage{--tone:var(--green);position:sticky;top:var(--top);height:calc(100vh - var(--top));height:calc(100dvh - var(--top));min-height:560px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;border-right:1px solid var(--line);
+      background:radial-gradient(ellipse 75% 48% at 50% 66%,rgba(86,128,178,.40),transparent 72%),linear-gradient(#0D1526,#0B1120)}
+    .stage[data-tone="amber"]{--tone:var(--amber)}
+    .stage[data-tone="red"]{--tone:var(--red)}
+    .stage-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 20px 0;position:relative;z-index:4}
+    .badge{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid color-mix(in srgb,var(--tone) 55%,transparent);background:color-mix(in srgb,var(--tone) 12%,#0B1120)}
+    .badge i{width:8px;height:8px;border-radius:50%;background:var(--tone);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 22%,transparent)}
+    .ghost{background:transparent;border:1px solid var(--line-2);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--muted)}
+    .ghost:hover{color:var(--text);border-color:var(--muted)}
+    .bubble{position:relative;z-index:4;margin:16px 20px 0;padding:15px 18px;min-height:104px;background:var(--paper);color:var(--paper-ink);border-radius:18px;font-weight:600;font-size:15px;line-height:1.5;display:flex;align-items:center;box-shadow:0 18px 40px -18px rgba(0,0,0,.7)}
+    .bubble::after{content:"";position:absolute;left:calc(50% - 9px);bottom:-8px;width:18px;height:18px;background:var(--paper);transform:rotate(45deg);border-radius:0 0 4px 0}
+    .bubble p{animation:say .35s var(--ease)}
+    @keyframes say{from{opacity:0;transform:translateY(5px)}}
+    .figure{position:relative;background:transparent;min-height:0}
+    .dial{position:absolute;left:50%;top:47%;width:min(98%,500px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+    .dial circle{fill:none}
+    .dial .ticks{stroke:rgba(180,205,240,.28);stroke-width:7;stroke-dasharray:1 5.2833}
+    .dial .rail{stroke:rgba(180,205,240,.13);stroke-width:3}
+    .dial .arc{stroke:var(--tone);stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .8s var(--ease),stroke .3s}
+    .poses{position:absolute;inset:6px 8px 0;background:transparent}
+    .coach-mascot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;background:transparent;opacity:0;visibility:hidden;transform:translateY(10px) scale(.985);transform-origin:50% 100%;transition:opacity .35s var(--ease),transform .45s var(--ease),visibility 0s .35s;filter:drop-shadow(0 0 1px rgba(150,190,240,.35)) drop-shadow(0 16px 24px rgba(0,0,0,.35));
+      -webkit-mask-image:linear-gradient(#000 86%,transparent 99.5%);mask-image:linear-gradient(#000 86%,transparent 99.5%)}
+    .coach-mascot.is-active{opacity:1;visibility:visible;transform:none;transition:opacity .35s var(--ease),transform .45s var(--ease)}
+    .stage[data-state="waiting"] .poses{animation:breathe 3.2s ease-in-out infinite}
+    @keyframes breathe{50%{transform:translateY(-9px) scale(1.012)}}
+    .fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:transparent;color:var(--muted);font-size:12px;text-align:center}
+    .fallback svg{height:82%;max-width:90%}
+    .fallback span{padding:0 16px 8px}
+    .floor{position:relative;height:64px;z-index:3;border-top:2px solid color-mix(in srgb,var(--tone) 70%,transparent);background:repeating-linear-gradient(180deg,transparent 0 14px,rgba(237,242,251,.11) 14px 15px),#0B1120;display:flex;align-items:center;justify-content:center}
+    .floor span{background:#0B1120;padding:3px 14px;font-size:13px;color:var(--muted);font-weight:600}
+    .floor b{color:var(--text);font-family:var(--mono);margin-left:6px}
+    .drop{position:absolute;inset:12px;z-index:9;border:2px dashed var(--tone);border-radius:20px;background:rgba(11,17,32,.88);display:grid;place-items:center;text-align:center;padding:24px;font-weight:700;pointer-events:none}
+
+    /* ───────────── 5. Espace de travail ───────────── */
+    .work{container:work / inline-size;padding:36px clamp(16px,3.4vw,52px) 64px;min-width:0}
+    .view{max-width:940px;margin:0 auto;animation:enter .45s var(--ease)}
+    @keyframes enter{from{opacity:0;transform:translateY(14px)}}
+    .title{font-size:clamp(26px,3.6cqi,38px);font-weight:800}
+
+    /* Boutons */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:12px;padding:12px 22px;font-weight:700;background:var(--green);color:#04251a;text-decoration:none;transition:transform .15s,filter .2s}
+    .btn:hover{filter:brightness(1.1)}
+    .btn:active{transform:scale(.98)}
+    .btn.alt{background:transparent;color:inherit;border-color:var(--line-2)}
+    .btn.small{padding:8px 14px;font-size:13px;border-radius:9px}
+    .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+    /* ───────────── 6. État 1 : formulaire ───────────── */
+    .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:26px 0 8xs;padding:0;list-style:none}
+    .steps button{width:100%;text-align:left;background:transparent;border:0;border-top:4px solid var(--line);padding:10px 0 0;color:var(--muted);font-weight:700;font-size:13px;transition:border-color .3s,color .3s}
+    .steps button small{display:block;font:500 12px var(--mono);margin-top:2px}
+    .steps button.done{border-color:var(--green)}
+    .steps button[aria-current="step"]{color:var(--text);border-color:var(--amber)}
+    fieldset{border:0;padding:0;margin:0;min-width:0}
+    .q{padding:24px 0;border-bottom:1px solid var(--line)}
+    .q legend{float:left;width:100%;display:flex;align-items:baseline;gap:12px;font-weight:700;font-size:17px;margin-bottom:14px;padding:0}
+    .q legend+*{clear:both}
+    .q .num{font:600 13px var(--mono);color:var(--green);min-width:20px}
+    .q.missing .num{color:var(--amber)}
+    .q .err{display:none;color:var(--amber);font-size:13px;font-weight:600;margin-top:10px}
+    .q.missing .err{display:block}
+    .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+    .opt{position:relative;display:block}
+    .opt input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+    .opt span{display:block;height:100%;padding:13px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-weight:700;transition:border-color .2s,background .2s}
+    .opt small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
+    .opt input:hover+span{border-color:var(--line-2)}
+    .opt input:checked+span{border-color:var(--green);background:color-mix(in srgb,var(--green) 16%,var(--surface));box-shadow:inset 0 0 0 1px var(--green)}
+    .opt input:focus-visible+span{outline:2px solid var(--amber);outline-offset:2px}
+    .opts.pills{display:flex;flex-wrap:wrap}
+    .pills .opt span{border-radius:99px;padding:9px 18px}
+    .pills .opt.cond input:checked+span{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 16%,var(--surface));box-shadow:inset 0 0 0 1px var(--amber)}
+    .opts.list{grid-template-columns:1fr}
+    .opt.smart span{border:1px dashed var(--amber);background:color-mix(in srgb,var(--amber) 9%,var(--surface))}
+    .opt.smart input:checked+span{border:1px solid var(--amber);background:color-mix(in srgb,var(--amber) 20%,var(--surface));box-shadow:inset 0 0 0 1px var(--amber)}
+    .tag{font-style:normal;display:inline-block;margin-left:8px;padding:1px 8px;border-radius:6px;background:var(--amber);color:#2b1700;font-size:11px;font-weight:800;vertical-align:2px}
+    .field{display:block;margin-top:14px;font-size:13px;color:var(--muted);font-weight:600}
+    .field input,.field textarea{display:block;width:100%;margin-top:6px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);resize:vertical}
+    .field input[type="number"]{max-width:160px;font-family:var(--mono)}
+    .medical{margin-top:14px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--amber) 60%,transparent);background:color-mix(in srgb,var(--amber) 11%,var(--ink));font-size:13.5px;animation:enter .35s var(--ease)}
+    .medical.critical{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--ink))}
+    .medical label{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-weight:700;cursor:pointer}
+    .medical input{width:18px;height:18px;margin-top:2px;accent-color:var(--amber);flex:none}
+    .form-nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:28px}
+    .form-nav .right{display:flex;gap:12px;margin-left:auto}
+    .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:13px;padding:8px 0}
+
+    /* ───────────── 7. État 2 : calibrage ───────────── */
+    .clock{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:28px 0 12px}
+    .clock .time{font:700 clamp(44px,8cqi,76px)/1 var(--mono);letter-spacing:-.05em}
+    .clock .pct{font:600 20px var(--mono);color:var(--amber)}
+    .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+    .bar i{display:block;height:100%;width:100%;background:var(--amber);transform-origin:left;transform:scaleX(0)}
+    .checks{list-style:none;margin:22px 0 0;padding:0}
+    .checks li{display:grid;grid-template-columns:30px 1fr auto;gap:14px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line);transition:opacity .3s}
+    .checks li[data-s="wait"]{opacity:.5}
+    .checks strong{display:block;font-size:16px}
+    .checks small{color:var(--muted);font-size:13px}
+    .mark{width:28px;height:28px;border-radius:50%;border:2px solid var(--line-2);display:grid;place-items:center}
+    li[data-s="run"] .mark{border-color:var(--amber);border-top-color:transparent;animation:spin .8s linear infinite}
+    li[data-s="ok"] .mark{border-color:var(--green);background:var(--green)}
+    li[data-s="ok"] .mark::after{content:"";width:6px;height:11px;border:solid #04251a;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .status{font:600 12px var(--mono);padding:4px 10px;border-radius:7px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+    li[data-s="run"] .status{background:var(--amber);color:#2b1700}
+    li[data-s="ok"] .status{background:color-mix(in srgb,var(--green) 22%,var(--ink));color:#6EE7B7}
+    .calib-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+
+    /* ───────────── 8. État 3 : la feuille de programme ───────────── */
+    .sheet-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    .sheet-tools p{color:var(--muted);font-size:13px}
+    .sheet{background:var(--paper);color:var(--paper-ink);border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(0,0,0,.8)}
+    .sheet :focus-visible{outline-color:var(--green-deep)}
+    .sec{padding:30px clamp(16px,4cqi,38px);border-top:1px solid var(--paper-line)}
+    .sec:first-child{border-top:0}
+    .sec h2{font-size:22px;font-weight:800}
+    .sub{color:var(--paper-muted);font-size:13.5px;margin-top:4px}
+    .summary h1{font-size:clamp(26px,4.4cqi,40px);font-weight:800}
+    .badges{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+    .badges li{border:1px solid var(--paper-line);background:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13.5px;line-height:1.35}
+    .badges span{display:block;color:var(--paper-muted);font-size:11.5px;font-weight:600}
+    .badges li.hl{border-color:var(--amber);background:#FFF7E8}
+    .alert{margin-top:16px;padding:12px 16px;border-radius:10px;background:#FFF1DC;color:#6B3A05;font-size:13.5px;font-weight:600}
+    .alert.critical{background:#FEE4E2;color:#8A1C13}
+    .timeline{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));gap:3px;margin-top:24px}
+    .timeline i{height:30px;border-radius:5px;background:#D5F2E6;color:var(--green-deep);font:700 11px/30px var(--mono);text-align:center;font-style:normal;overflow:hidden}
+    .timeline i.b{background:#BDE9D7}
+    .timeline i.cp{background:var(--amber);color:#2b1700}
+    .timeline-key{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;margin-top:10px;font-size:13px;color:var(--paper-muted)}
+    .timeline-key b{color:var(--paper-ink)}
+    .callouts{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0}
+    .callouts>div{padding:22px clamp(16px,4cqi,38px)}
+    .callouts>div:first-child{background:#FFF7E8}
+    .callouts>div:last-child{background:#E9F8F2}
+    .callouts h2{font-size:16px;display:flex;justify-content:space-between;gap:10px}
+    .callouts h2 .mono{font-size:13px;color:var(--paper-muted)}
+    .callouts ul{margin:10px 0 0;padding-left:18px;font-size:13.5px}
+    .tbl{width:100%;border-collapse:collapse;margin-top:18px;table-layout:fixed}
+    .tbl th{text-align:left;font-size:12px;font-weight:700;color:var(--paper-muted);padding:0 12px 9px;border-bottom:2px solid var(--paper-ink)}
+    .tbl th:nth-child(1){width:38%}.tbl th:nth-child(2){width:32%}
+    .tbl td{padding:13px 12px;border-bottom:1px solid var(--paper-line);vertical-align:top;font-size:13.5px}
+    .tbl tbody tr{transition:background .15s;cursor:pointer}
+    .tbl tbody tr:hover{background:#EEF3F9}
+    .ex{display:block;background:none;border:0;padding:0;text-align:left;font-weight:700;font-size:14.5px;color:var(--paper-ink);text-decoration:underline;text-decoration-color:#9DD9C2;text-decoration-thickness:2px;text-underline-offset:4px}
+    tr:hover .ex{text-decoration-color:var(--green-deep)}
+    .zone{display:block;color:var(--paper-muted);font-size:12px;margin-top:3px}
+    .dose{font:700 13.5px var(--mono);display:block}
+    .rpe{display:inline-block;margin-top:5px;font:700 11.5px var(--mono);padding:2px 7px;border-radius:5px;background:#FFF0D1;color:var(--amber-deep)}
+    .var{color:var(--paper-muted)}
+    .var b{display:block;color:var(--green-deep);font:700 11.5px var(--mono)}
+    .cue{margin-top:14px;padding:12px 16px;border-radius:10px;background:var(--paper-ink);color:var(--paper);font-size:13.5px}
+    .cue b{color:var(--amber)}
+    .half{margin-top:30px}
+    .half h3{font-size:17px;font-weight:800}
+
+    /* Bilan */
+    .review{background:var(--ink);color:var(--text)}
+    .review :focus-visible{outline-color:var(--amber)}
+    .review>.sub{color:var(--muted)!important}
+    .sliders{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+    .slider label{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+    .slider output{font-family:var(--mono);color:var(--amber)}
+    .slider input{width:100%;margin:12px 0 4px;accent-color:var(--green)}
+    .slider .ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+    .review fieldset{margin-top:22px}
+    .review legend{font-weight:700;font-size:14px;margin-bottom:10px;padding:0}
+    .review .btn{margin-top:22px}
+    .tweak{margin-top:20px;padding:18px 20px;border-radius:14px;border:1px solid var(--green);background:color-mix(in srgb,var(--green) 10%,var(--ink));animation:enter .4s var(--ease)}
+    .tweak.stop{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--ink))}
+    .tweak h3{font-size:17px}
+    .tweak ul{margin:10px 0 0;padding-left:18px}
+
+    /* ───────────── 9. Panneau exercice ───────────── */
+    dialog.drawer{margin:0 0 0 auto;height:100%;max-height:100%;width:min(460px,100%);border:0;padding:0;background:var(--surface);color:var(--text);border-left:1px solid var(--line-2)}
+    dialog.drawer[open]{animation:slide .35s var(--ease)}
+    dialog.drawer::backdrop{background:rgba(4,8,18,.7);backdrop-filter:blur(3px)}
+    @keyframes slide{from{transform:translateX(100%)}}
+    .drawer-in{padding:26px;min-height:100%;display:flex;flex-direction:column}
+    .drawer-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+    .drawer h2{font-size:24px}
+    .drawer .meta{color:var(--muted);font:600 13px var(--mono);margin-top:8px}
+    .close{background:var(--surface-2);border:1px solid var(--line-2);border-radius:10px;width:38px;height:38px;font-size:20px;line-height:1;flex:none}
+    .exec{list-style:none;counter-reset:s;padding:0;margin:26px 0}
+    .exec li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+    .exec li::before{content:counter(s);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#04251a;font:800 14px var(--mono)}
+    .exec li.bad::before{background:var(--amber);color:#2b1700}
+    .exec b{display:block}
+    .exec p{color:#C4D0E6;font-size:14px}
+    .drawer .btn{margin-top:auto}
+    .drawer .note{color:var(--muted);font-size:12px;margin-top:12px;text-align:center}
+
+    /* ───────────── 10. Responsive ───────────── */
+    @container work (max-width:620px){
+      .callouts,.sliders{grid-template-columns:1fr}
+      .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+      .tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+      .tbl tr{padding:12px 0;border-bottom:1px solid var(--paper-line)}
+      .tbl tr:first-child{border-top:2px solid var(--paper-ink)}
+      .tbl td{border:0;padding:4px 0}
+      .tbl td:not(:first-child)::before{content:attr(data-label);display:block;font-size:11.5px;font-weight:700;color:var(--paper-muted);margin-top:4px}
+      .timeline.dense i{font-size:0}
+      .checks li{grid-template-columns:30px 1fr}
+      .checks .status{grid-column:2;justify-self:start}
+    }
+    @media (max-width:920px){
+      .top{position:static;height:auto;flex-direction:column;align-items:stretch;padding:12px 14px}
+      .switch button{flex:1;padding:7px 4px;font-size:11.5px;white-space:normal;line-height:1.3}
+      .layout{display:block}
+      .stage{top:0;z-index:20;height:196px;min-height:0;grid-template-columns:156px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);border-right:0;border-bottom:2px solid color-mix(in srgb,var(--tone) 70%,transparent);
+        background:radial-gradient(ellipse 140px 150px at 76px 70%,rgba(86,128,178,.45),transparent 75%),#0D1526}
+      .figure{grid-column:1;grid-row:1 / -1}
+      .dial,.floor{display:none}
+      .poses{inset:8px -6px 0}
+      .stage-head{grid-column:2;grid-row:1;padding:12px 14px 0 8px}
+      .bubble{grid-column:2;grid-row:2;align-self:center;margin:8px 14px 12px 8px;padding:11px 14px;min-height:0;max-height:calc(100% - 20px);overflow:auto;font-size:13.5px;line-height:1.45}
+      .bubble::after{left:-6px;bottom:calc(50% - 8px);width:14px;height:14px}
+      .fallback span{display:none}
+      .work{padding-top:26px}
+    }
+    @media (max-width:420px){
+      .stage{grid-template-columns:136px minmax(0,1fr)}
+      .stage-head .ghost{display:none}
+      .opts{grid-template-columns:1fr 1fr}
+      .opts.list{grid-template-columns:1fr}
+    }
+    @media (max-width:340px){.stage{grid-template-columns:112px minmax(0,1fr)}}
+    @media (max-height:520px) and (max-width:920px){.stage{position:relative}}
+    @media (prefers-reduced-motion:reduce){
+      *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+    }
+    @media print{
+      :root{color-scheme:light}
+      body{background:#fff}
+      .top,.stage,.sheet-tools,.review{display:none!important}
+      .layout{display:block}
+      .work{padding:0}
+      .sheet{box-shadow:none;border-radius:0}
+      .sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .tbl tr{break-inside:avoid}
+    }
+  </style>
 </head>
 <body>
-  <!-- Squelette chatbot. Câbler provider LLM côté serveur + mascotte 3D (src/mascot3d). -->
-  <header><h1>ProCoach</h1></header>
-  <main id="app">
-    <section id="form-8q"><!-- formulaire 8 questions --></section>
-    <section id="chat"><!-- chatbot IA --></section>
-    <aside id="mascot3d"><!-- 3D coach COGITO / Sakeena --></aside>
-    <section id="programme"><!-- tableaux Cardio + Upper/Lower + suivi --></section>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#10B981"/><circle cx="20" cy="19" r="7.5" fill="none" stroke="#04251a" stroke-width="3.5"/><path d="M6 11.5h15v5H9a3 3 0 0 1-3-3z" fill="#04251a"/></svg>
+    Coach Sportif Pro
+  </div>
+  <nav class="switch" aria-label="Aperçu des états">
+    <button type="button" data-go="form" aria-current="step"><span class="n">1.</span>Formulaire</button>
+    <button type="button" data-go="waiting"><span class="n">2.</span>Analyse</button>
+    <button type="button" data-go="response"><span class="n">3.</span>Programme</button>
+  </nav>
+</header>
+
+<div class="layout">
+
+  <!-- ═════════ Scène du coach ═════════ -->
+  <aside class="stage" id="stage" data-state="form" data-tone="green" aria-label="Le coach">
+    <div class="stage-head">
+      <span class="badge"><i></i><span id="badge">À ton écoute</span></span>
+      <button type="button" class="ghost" id="swap">Changer l’image</button>
+      <input type="file" id="file" accept="image/png,image/webp" hidden>
+    </div>
+    <div class="bubble" aria-live="polite"><p id="say"></p></div>
+
+    <div class="figure">
+      <svg class="dial" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="ticks" cx="100" cy="100" r="92" pathLength="377"/>
+        <circle class="rail" cx="100" cy="100" r="82"/>
+        <circle class="arc" id="arc" cx="100" cy="100" r="82" pathLength="100" transform="rotate(-90 100 100)"/>
+      </svg>
+      <div class="poses" id="poses">
+        <!-- IMAGES DU COACH -->
+        <!-- Mets le chemin de ton PNG transparent dans src="…" (ex. src="img/coach-form.png"). -->
+        <!-- Tant que src est vide, l'image intégrée en fin de fichier est utilisée -->
+        <!-- si aucune n'existe, la silhouette de secours s'affiche -->
+        <img id="coach-mascot"           class="coach-mascot is-active" data-pose="form"      src="" alt="3D Coach Mascot">
+        <img id="coach-mascot-waiting"   class="coach-mascot"           data-pose="waiting"   src="" alt="3D Coach Mascot">
+        <img id="coach-mascot-response"  class="coach-mascot"           data-pose="response"  src="" alt="3D Coach Mascot">
+        <!-- Réactions facultatives -->
+        <img id="coach-mascot-alert"     class="coach-mascot"           data-pose="alert"     src="" alt="3D Coach Mascot">
+        <img id="coach-mascot-approve"   class="coach-mascot"           data-pose="approve"   src="" alt="3D Coach Mascot">
+        <img id="coach-mascot-confident" class="coach-mascot"           data-pose="confident" src="" alt="3D Coach Mascot">
+
+        <div class="fallback" id="fallback" hidden>
+          <svg viewBox="0 0 240 300" role="img" aria-label="Silhouette du coach">
+            <path d="M28 300c2-66 18-104 58-118l14-8h40l14 8c40 14 56 52 58 118z" fill="#2A3A66"/>
+            <path d="M99 175l21 34 21-34-10-8h-22z" fill="#64748B"/>
+            <ellipse cx="120" cy="108" rx="43" ry="52" fill="#3B4C70"/>
+            <path d="M77 112c0 52 18 76 43 76s43-24 43-76c-10 20-22 20-43 17-21 3-33 3-43-17z" fill="#B8C2D3"/>
+            <path d="M70 83c3-33 28-49 56-47 27 1 45 18 47 38l8 8c-30-11-77-11-111 1z" fill="#52668E"/>
+            <path d="M101 182l19 52 19-52" fill="none" stroke="#0B1120" stroke-width="3"/>
+            <rect x="109" y="232" width="22" height="13" rx="6" fill="#CBD5E1"/>
+          </svg>
+          <span>Dépose ici ton PNG transparent</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="floor"><span id="floorLabel">Fiche d’inscription<b id="floorValue">0/8</b></span></div>
+    <div class="drop" id="drop" hidden></div>
+  </aside>
+
+  <!-- ═════════ Espace de travail ═════════ -->
+  <main class="work" id="work">
+
+    <!-- État 1 -->
+    <section class="view" id="view-form" aria-labelledby="h-form">
+      <h1 class="title" id="h-form" tabindex="-1">Huit questions avant de transpirer</h1>
+      <p class="lead">Réponds franchement. Le coach règle l’intensité, les exercices et la durée sur ce que tu lui dis.</p>
+      <ol class="steps" id="steps"></ol>
+
+      <form id="intake" novalidate>
+        <div data-step="0">
+          <fieldset class="q" data-q="sexe"><legend><span class="num">1</span>Sexe</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="sexe" value="homme"><span>Homme</span></label>
+              <label class="opt"><input type="radio" name="sexe" value="femme"><span>Femme</span></label>
+            </div><p class="err">Choisis une réponse.</p>
+          </fieldset>
+          <fieldset class="q" data-q="age"><legend><span class="num">2</span>Âge</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="age" value="enfant"><span>Enfant<small>Moins de 12 ans</small></span></label>
+              <label class="opt"><input type="radio" name="age" value="ado"><span>Adolescent<small>12 à 17 ans</small></span></label>
+              <label class="opt"><input type="radio" name="age" value="adulte"><span>Adulte<small>18 à 50 ans</small></span></label>
+              <label class="opt"><input type="radio" name="age" value="senior"><span>Senior<small>Plus de 50 ans</small></span></label>
+            </div><p class="err">Choisis ta tranche d’âge.</p>
+          </fieldset>
+          <fieldset class="q" data-q="niveau"><legend><span class="num">3</span>Niveau</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="niveau" value="debutant"><span>Débutant<small>Je démarre ou je reprends</small></span></label>
+              <label class="opt"><input type="radio" name="niveau" value="inter"><span>Intermédiaire<small>Régulier depuis 6 mois</small></span></label>
+              <label class="opt"><input type="radio" name="niveau" value="avance"><span>Avancé / Expert<small>Plus de 2 ans sérieux</small></span></label>
+            </div><p class="err">Indique ton niveau.</p>
+          </fieldset>
+          <fieldset class="q" data-q="sante"><legend><span class="num">4</span>Santé et blessures</legend>
+            <div class="opts pills">
+              <label class="opt"><input type="checkbox" name="sante" value="aucune"><span>Aucune</span></label>
+              <label class="opt cond"><input type="checkbox" name="sante" value="asthme"><span>Asthme</span></label>
+              <label class="opt cond"><input type="checkbox" name="sante" value="hta"><span>Hypertension</span></label>
+              <label class="opt cond"><input type="checkbox" name="sante" value="diabete"><span>Diabète</span></label>
+              <label class="opt cond"><input type="checkbox" name="sante" value="coeur"><span>Cœur</span></label>
+              <label class="opt cond"><input type="checkbox" name="sante" value="dos"><span>Dos / Articulations</span></label>
+            </div>
+            <div class="medical" id="medical" role="status" hidden>
+              <p id="medicalText"></p>
+              <label><input type="checkbox" name="clearance">Un médecin m’a autorisé à faire du sport</label>
+            </div>
+            <label class="field">Précision (facultatif)
+              <textarea name="note" rows="2" maxlength="240" placeholder="Ex. : douleur au genou droit dans les escaliers"></textarea>
+            </label>
+            <p class="err">Coche « Aucune » ou ce qui te concerne.</p>
+          </fieldset>
+        </div>
+
+        <div data-step="1" hidden>
+          <fieldset class="q" data-q="sport"><legend><span class="num">5</span>Sport principal</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="sport" value="fitness"><span>Fitness / Musculation</span></label>
+              <label class="opt"><input type="radio" name="sport" value="foot"><span>Football</span></label>
+              <label class="opt"><input type="radio" name="sport" value="course"><span>Course à pied</span></label>
+              <label class="opt"><input type="radio" name="sport" value="combat"><span>Sports de combat</span></label>
+              <label class="opt"><input type="radio" name="sport" value="autre"><span>Autre</span></label>
+            </div><p class="err">Choisis un sport.</p>
+          </fieldset>
+          <fieldset class="q" data-q="materiel"><legend><span class="num">6</span>Matériel disponible</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="materiel" value="salle"><span>Salle complète<small>Barres, machines, cardio</small></span></label>
+              <label class="opt"><input type="radio" name="materiel" value="maison"><span>Maison<small>Haltères légers, élastiques</small></span></label>
+              <label class="opt"><input type="radio" name="materiel" value="corps"><span>Poids du corps<small>Aucun matériel</small></span></label>
+            </div><p class="err">Dis-moi avec quoi tu t’entraînes.</p>
+          </fieldset>
+        </div>
+
+        <div data-step="2" hidden>
+          <fieldset class="q" data-q="duree"><legend><span class="num">7</span>Durée avant modification</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="duree" value="4"><span>1 mois<small>4 semaines</small></span></label>
+              <label class="opt"><input type="radio" name="duree" value="8"><span>2 mois<small>8 semaines, révision en S4</small></span></label>
+              <label class="opt"><input type="radio" name="duree" value="autre"><span>Autre<small>Tu fixes le nombre</small></span></label>
+            </div>
+            <label class="field" id="otherWrap" hidden>Nombre de semaines (2 à 24)
+              <input type="number" name="semaines" min="2" max="24" step="1" value="6" inputmode="numeric">
+            </label>
+            <p class="err">Choisis une durée valide.</p>
+          </fieldset>
+          <fieldset class="q" data-q="rythme"><legend><span class="num">8</span>Rythme de progression</legend>
+            <div class="opts list">
+              <label class="opt"><input type="radio" name="rythme" value="A"><span>A) Doux<small>On construit sans brusquer, effort autour de 5 sur 10</small></span></label>
+              <label class="opt"><input type="radio" name="rythme" value="B"><span>B) Modéré<small>Progression régulière, effort autour de 6 sur 10</small></span></label>
+              <label class="opt"><input type="radio" name="rythme" value="C"><span>C) Soutenu<small>Exigeant, effort jusqu’à 8 sur 10</small></span></label>
+              <label class="opt smart"><input type="radio" name="rythme" value="D"><span>D) Laisse le coach choisir<em class="tag">Hybride</em><small>Départ prudent, puis montée selon ton profil et ta santé</small></span></label>
+            </div><p class="err">Choisis un rythme.</p>
+          </fieldset>
+        </div>
+
+        <div class="form-nav">
+          <button type="button" class="linkbtn" id="demo">Remplir avec un exemple</button>
+          <div class="right">
+            <button type="button" class="btn alt" id="prev">Retour</button>
+            <button type="submit" class="btn" id="next">Continuer</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- État 2 -->
+    <section class="view" id="view-waiting" aria-labelledby="h-wait" hidden>
+      <h1 class="title" id="h-wait" tabindex="-1">Le coach règle ton programme</h1>
+      <p class="lead" id="waitLead"></p>
+      <div class="clock"><span class="time" id="time" aria-hidden="true">00:00.0</span><span class="pct" id="pct">0 %</span></div>
+      <div class="bar" id="bar" role="progressbar" aria-label="Calibrage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <ol class="checks" id="checks"></ol>
+      <div class="calib-actions">
+        <button type="button" class="btn" id="see" disabled>Voir mon programme</button>
+        <button type="button" class="btn alt" id="replay">Relancer l’analyse</button>
+      </div>
+    </section>
+
+    <!-- État 3 -->
+    <section class="view" id="view-response" aria-label="Ton programme" hidden></section>
   </main>
-  <script type="module" src="/src/main.ts"></script>
-</body>
-</html>
+</div>
+
+<dialog class="drawer" id="drawer" aria-labelledby="d-title">
+  <div class="drawer-in">
+    <div class="drawer-head">
+      <div><h2 id="d-title"></h2><p class="meta" id="d-meta"></p></div>
+      <button type="button" class="close" id="d-close" aria-label="Fermer">×</button>
+    </div>
+    <ol class="exec">
+      <li><div><b>Position</b><p id="d-pos"></p></div></li>
+      <li><div><b>Exécution</b><p id="d-exec"></p></div></li>
+      <li class="bad"><div><b>Erreur à éviter</b><p id="d-err"></p></div></li>
+    </ol>
+    <a class="btn" id="d-yt" target="_blank" rel="noopener noreferrer">Chercher la démonstration sur YouTube</a>
+    <p class="note">S’ouvre dans un nouvel onglet. Choisis une vidéo d’un coach diplômé.</p>
+  </div>
+</dialog>
+
+<script>
+/* Images du coach intégrées (WebP transparent). Utilisées quand src="" reste vide. */
+window.COACH_POSES={
+"form": "data:image/webp;base64,UklGRlhqAABXRUJQVlA4WAoAAAAQAAAAoAEApgEAQUxQSCofAAABCViS7MZt6j3ANFgE73/gHWCW34j+TwD+38VyyQxFM8kKRRPVDRjTMA8bwZUkcU4XqDsfD/NFkx0PYD+pWwww9j0yRSdBkAIdkAQkMIgceRxwgxn8gidySWITkRm5oRrBwVeyA4uoqzYclsJbdWK3UPQSuZILAIo+AbWAUOMFr3HfN2CP8Am1MzABzM7UZu7ghTrRG1o64H7JbIDZ0TZ55jMko9mMiSqoCfoR4GrM1105oWdqKbwe+cp/HPKCt4EhdmYiMohIAJQnOvlIEI/mHmV3ehjv1PqCzFO1pv6A84nOdYCvKlO1NnN6AIVh27ZhKv3/ddLawx6IiAk4vweUstWAUFBlNd2qqACV2QMnM2EA7qTyqAm+v5hz7gV5/MJJYB0irr8BjM4umL0WztXGox2XptcXxW3bRvb+s5uvHhETMAGetm1PI9u2rfeTTDIHZyREZkRjxsnMzMzMzMxcmvMHMJZmac5RmlBiZp6z4+hMjTIzyPZXyAy3PmVb6WJETIAn27ZVSbJtq4+5QFhZjQ4zMzMznxPnOGXjZOCkZTMzO7uhmqIwLYY5R8BEVNRkTZOxTiwiJiDj+//7//v/vJv4nu8r5RAbU5Z5ni/+X6HveUF6dHzUazgNl3WRhMFiMlzG0fT/BXp+1BuPB8OtR0dN33GIGMYURTi+vLw6u5rOR/VepDrD7cnOZDIIXNtVABMYICYwl9ni6tmLJ+c+xbXdIB7tX7k024o8SwBgAIS1DIDY5MHoWU8ZFdRxSdQ/f/nape3IkQAT3l0GyBT3H+45BiZr2Xr9yeWbtyexLcAg/H8y4LT27x1RnqVtWm986/1uzzqOICZoSCC3fbiv3nfSact6e3c/6H0nvoTODJgg4qPDYtmCdYd3PuYDd1wB0goAwwnt5dHRo9YrPv+BHz51CQT9GWQH4tFb63ars3P//r4iQjWJQLZ9+E43brGC0Y3zLoFQYSKbr4xUa+WOJr4AodIEiP2r+3HUTjFcG3VIsjM7GLht1N58yaBaADnj80PVPkXTsYYtCaDo/LJuKqeDnNgWAJiSJ269tJxfhQzLhl69NHs+ZtiVGDqKa6T44mkB67IJRmFtNLt+sYSNs5dn47po/O6AbcQ8e+uyJorO3k9g5/Ls7UUtlOn2qWspddDSaR3E2G/BzoTmAVEdlHmHDtkJpDrtMqp/TouOD3t7+2zqn59XXYesRdR209rnwZ91PNjcaWUP655f/I8W2YxUkx/UPHt/9D8u7O65P3xc73S/+5Eiu5F9u9vu7H3vPuxOsG7ttTu9h03LAXJ2ftDqdPZc2xENr6StTrNNtgPCWe+sk6Zh8ejxk7pS7hvA2h6ecS5+8L1+8fJf/fV7a4rxBqT+uHumufXVnzYUWL3wW7/7Yj3lBch68HruWWb0qZ/XZ8C79BW/gHqOYmb72aFzlhl/WK8QgChmnzytp3Rewv7ybLOzKwoAIHn3TpmOwuKdupjl1iMIR55legFOJR7cK3HnfbaL1/5vvx6ikf0YkOLMEVl4sEFYpwHu+Z0NH/MN76d4/vyX3K6HYcwMgC0GsGWdMXYOpgO88W/PncK0SY6T067+8Gc4QJF/2adP6mA6mhrYvyjOFpc/6VOmig//5TfiEwVKJv4p8ef+6F4uGMX+x16sAwwuUgBsNcrnqzNF9wu//UAARf7Xd0/kZVRwSu8nP8cmACymt5I6GD2dMsHuXDxZnike/fT3gxnk/PIXbz+Nq04ZXnBwkmjvx3s2GHzmS4xaJyCJuqL4blcREYgaH3ALAJex3VOmAzoF8E7aNsCH/OkcBK4zPcl6ouiUhFcJu++fAEwlpHMiniW8gTq+FSa/9nzOqHGi9EUTonQM1gY3esAKZa0TakeBNiiyQvzLf/CQmeoLanz+QBaK1omLE2BVlCD7RLTt... (truncated)",
+"waiting": "data:image/webp;base64,UklGRhZXAABXRUJQVlA4WAoAAAAQAAAAoAEApgEAQUxQSEAWAAABlyckIBjg/2w1IpL8jTiMJClumD3e4px/wMgnQAlE9H8C0q3u2wyoeY8W+iYtri19LD1tlRb3Lekjbg99B9ME5FxfmRHM/USOKUbOMSlEzgfIfZNnQNt0QAYeyPj8JwmPpJQCbaq80T8o/kqBsa+5mdkmPV4zJ/ADZoCioG0bKeEPe3e37wBExAQw1ToVq4lVR2rlaClL3EUOH8k19mRbxGLiC2PN+CJ572gqaRIfScujHyWLSdv/RJIk/f5mzoFdAcXNzMx36KfXc4w5AN6BmZl2zMVMiYEV6BjubmZuLP0WST5hKslqVRExAZa2bW/bynk/FIIAO0VKlCy5t9Pcp/c+s8quJ8v5hfkdbZtr1um9x0eF6Z5jS8A3u4iYAHzk/4/8/5H/v1IVIPQgP4xQ1iqjJRFAQJkneZaV/PAgLdNqUGaZVUII6oVZNA/ms2kQJOWHAa4uJ7uTtmtzq4UQhB4s82Q2GQ4Gp4MgCNMV60V1Oz2e7e2UVmsBwv8mdJkns/55//xsJEW/5Lq82znf35/lsRLUA3e4lyqPJ5fnmXMCixW/qXJ4en1+VGgFgPClEgBYpqNxZ6Xs5wte09XW1eXFLFWEnvAiCSBKq6bJsFwuFnxmhgcX1xejiEC4lyQiV1a27zF/zmNm/PSNV3ZzDRDuKRFAkcvT6Pk/Fs/5y4zPXn99PxEA4T4TgaQtzWpxe8tcUbN/896+EyDcfwJJk5nVX+qIs5LJ5dVOJggPlAAROfm4jdnKTJ5eHacChIdLgNB7h5NCsBQN9q6flhKEh02Aqvd2UslQrj550mgQ1iCJeNhYyU52vNPFAuuRQCpNxIqZVDvNJGhN/CeJ53+bc5K0etstmJQEJQdTx0j02i0fYhKAKJvVgo+yXIvAtCSqsV1xUTINNUys2oFZ8lDUP81hYkLc5YKHRjcnpIlAIh/oJQfFx3cLmFoOMrFgoO6VsdBQRPEgXvJPfPxyBnNTnixu2Wd0cQgai0jn0YJ7osOrFgYncu75P5inPTsxJgOku/0776j9i6EwG4z+h2Cd9uyRg9GJVNo3nEOz67FYbwAMzjinODhMsOYJUn0jYZzuaadozUHk8a9t1zfRzpMCa1+4+oXH65vqeBatP0jjySebtc3opBIbAHjs2V5dI0czh00oK0+s1TXxsNG0AQT+Wru2GaSy3wCE1/LrGpNbog0ASLtZ18RZhM1ISF2jjNgQOs7rGhLYjFLOs7pmtew3A7JJXNfM/77cDDoY1Db/+Nui7zdBtn+a1jV/+/1zbEBi9OqRqm1+/ZfV+iOyO68NUdeuisNC0NpTx386Ad/KcaPWX/gvvyMZZ1GOzXojmL3+B38Hxn1uxg4AaSxQj/7xL17jHPRpKggGF6a3/+F/+6xzu8wUADEWkOy9fhCxzmKujOxhckE0XrAO/j6PIxjd7+kg4Z353+axAGgsgefnMe/g79IpQowFeB2GgncWyllNmFvQ8OOCd5DtlgXMLuEu76jdNx5rw3H4lHead77+Egwvo5eJc+KXPv/WvhgOk/ck5wy/9vm5FTGZiB5+FnHOE9/aAgVmlwYtVnzTevbTXYHxRa4Yp/3EhidC02nZg29bmy0IQLMRRD3fSLchEBGzQYPAt6r08AGoesk5aQmANBYFAEvinQxGF96jes4pr0IN0Fz3ZQ7FOMX5qAQhZtOZEIyjBxc5IDBcAdaNRhmMr0pinXSUfADkknXii5nmPTQWkReKd076JQzPNI9ZB+OL3Hihcryz/Yu3p2ajCmF5p/Wz565oMooKPcU7+PZfjkiDAVnSIOZ54teOAUDMFccdMG/7F14hYXAV513uwXf/MofJ9UJ12OeJX4pAY1FULC32af38QgGgmUAdefUPvngnh7lZJvD4Z+1GQEIMhSL3wMA3L0oYm6WqhfZuZ... (truncated)",
+"response": "data:image/webp;base64,UklGRjhgAABXRUJQVlA4WAoAAAAQAAAAoQEApQEAQUxQSKkYAAABnyckIBjg/2w1IpIcjjCMJLXNP7wjuP+ClZAriOj/BOCv5FnlJCmV5LMts8R6KL1tAzpWFE3WhDdSAcc6l9xHPLXwTFE34BFsEmY2wxvu6dnojAXJ2460QHKE51nL7Fk7YTf5uBfppY8gzRlzBiczpvo9ADbKDdcW28AyKwqS30cyJigK2raREv6w998RiIgJ4FHFPcAd+dNPTk232PaSDmmDTQEEx405gDm7mTu5w8SSzUoBm4gtW4t86sfENZGu5237VLfRtu381RLaYWzuvvBmZmac8f0PXLObacgwukfMzNjM3MmVDoOTTuKYIzlGyRYurjoHnchqqbRW3RwRE+DJ2jZFkmXb+j5BZTVSA2cM94hwCJ6ctJiZGcpY5dJazVhj9WD1YHUgO7DGKlEyZ4azmcmCmI5qIrJqETEB+H///7///8+zUiupAGqdpuY/H2SSZHlWVVlJQUd+v9f3gzCM/vPAZFXTjJq66nXysgcTh91Op7XT3N7a6czm/w+QFt3J2sr6elNZpaWAAIDWOgk7G3fv1qxVs2nUS8fjR9sb25PCaknQ4boCpkmvsbLUT4S7mkc6Mzr61b/c329SKwAHgLg+AYDd8cq4mwlML+ObqNZ/6C/+8Yv/nmnSgbhtgsJk3eEg43R6HtdUtXZ08Hy70gQFHzEBmLS9OnPuer3jzvRg+/X7h30r4IjRJIzxV8+9f+NeN46lo4MPX+9UGo64z6Tp1c6evZ5EsHz55ftvVnPpiHtP6t7S6bVaRq6p488///FSIhzxIMm0dfB4kkatA1/wTR9upMQDNqx2D5ZLRqvqsS/8qidTEg+a1L2trZ6JVJUnP/+RioB44CTtZL1Jo5SafmSfQNCGlPXaKItQxelKUWBJgumwyWRsSqQosMb/VZ2mkHEpbYcgbEqyaEodk/yNhhbYlrbMZTxK1m77oHUAVVgRjXZvrAqsLA2dI+rV7gSWgoMQJ2Ti0tEC7CwQgRMOw0oFNjfG/ZhI7yuIxcSkxvkEwXSZsDdhosQ4HvrhlCcWgyDt9WO3E3WlJLA6GW03U6cThmWPdgPZrTedTodFiOUAvTbXcjhpQwqwPtmbuR27m15blFgPMAtv1t3NJFaCCcjGa9e0q7ENFSdCePblhqvpDKBkIuiZv7rtagY9hYlIzv/RGboZ0SQyKep/+HrqZkzt1KTY/JNnfEczFclkAJQm3GyxFE8MnZZcjUpFbEe5TxS7Gs9LCNuLEQDptoGjpYJYD6CQ/dkTriZhEfYXAkl9u+ps9CQAjLTuHIGzicsTgdFcs+JuehVyEqx/cALONt6pGtif4fmCuBtsJbH9mF7bLMPh7my1AdJqxO2LB+By2+urBnY3mH/nEJxutH09IsReBrz72mE43vW3fNjc6I23T8L1Np5eMx+inWjqpw+K8zn7l6t9AhA7Ia71q3C+89fe3jKEpYmoq+F+zfJSUwNiJ4jfKTugTnq4ChFYmipU7sfuHz9aEthaWNap+2k+c6IosDalVHY/aueDKgDaCiicaDufzosdTwSWJoTF/dr5DI5riIjY6cMsF9zPioHlFZxvWQrLSSLK8YjU0GJCUIdF10MlYflEw/U6OAC0FxH6ZecznTkIrC00/f4+53N2CZtT2EmcD5bf69JiQpMmRefTf9nA6oziivOxj8d2MxGLzgfba3ZjQuV83NKu0GYmFTjfWf2IsDiRwAGr7dhm0EY5IDfxB6B9SIEDnuZNPkjsA4hxQHNd1w+ifQSEC57f6hveT+xDZZzQ2eUGrE0FEe2A3J2FxFqAooYLrl1qk7YSoz0n1LlQ09aCKBoXhLkrPdBahBveOr2mYWkxhm5IX7/YJwFaCEopN4TVd9YNrCxAURxRevVSTwOgdUBT8BwRaq8spoawsVJwxebsv60aA7GQiOeK... (truncated)",
+"alert": "data:image/webp;base64,UklGRsRiAABXRUJQVlA4WAoAAAAQAAAAoQEApgEAQUxQSHkbAAABnyckIBjg/2w1IpIcjjhsG0mILnMrGHT7/Rd8sCz6BiL6PwHj/xdwRM+cAE3SjVq4tl+25I3VIm2ZfVnjjVQCxpg8RlQ0Cc0CR1QEUSL0FFy8LYzhLyIAV04VxkGmKriyFwyhLgnc5k+M9UIPaUOT0uG2vYtNX6ysrQWZwJLyuqEwaCQpzO75dw3cQ2sgIiaA/6vk8qJc2t9x9zRX3X3etVNA45G0KmJBA2BPI+MieeKSlibIsFo7/sLA8gI58tzhKQmkL9SZ2gyveP7//5Akb9ven1BmVpZaR3s8h23b9nHsjq3xBxzH9ljZtm2Pfxg1qzk95aqsLKQRju970V1ZmRGR34zDETEBnrVtU9zqtq33DcyMJKWUsiRLMjO3nzszMzMzM2Ot99PoJ9KLvdSPoB8EczNEZ8uhdKSLETEBlCTbVt1KZ99339VjkPRAZFtkZor4U6n+H1WNpIZQI6hu9ZjMFr6+FXHObUZE4P/9///+/3///y+vlEJIgiSTRP1ngzDGZnmZO5toJEnoDvt93xt68X8SGJdXw2HT71X9Mk+0gopDr99p9rr7++2j5qDwS/Nmtr4+naxUqZKSJD2EAOM4CvqN+tp7G7XV2uJtMd7e3tlbrawS9AA8/k8BhCoeNjZX9Ga9bKw8Kca7O6cHw1wTgAdxewICxsNeami7Wts2e6Pzo5O9firp8R93SIhJqyLCx2Jl02mzd3H8aJRKwBMBNnCCvG2274ulLZfj42ee3i4VACJQgGDiWK3e31c27KbPvujRLJUeRNAg6CDB89PH1nbN1lMvfd5Y0YMIHgTHcxcvb+9WKyfPe9PTQw0Qywki7bmLp8Ri66de88qpAYjlBcGEzVnlWarZeP3bDo3A0kO5p9ezDDZaX7z/lX16tACRW16c1L59uvlGAU+0ZfnKx1xdlIJJ9WqJFhUxFp5+9oxdJNEmEmCLPO5cfOF8pTjyVIpEy4oYi1fOOkWRkN57tLCUTi9aBZHyHu0sMBxDFUFMwqu2AsG45xZAXi/0aG2BOtr3Cp+w0ydanHTf34ktz+93YrS7qt85sLuw04mYc/Dvrlhd2Kq5yHuq/Tczm2ttNRTzDvBXbi2u/Wg1RP5T7X/PrC3eWmmQ+Qf4P55bW+2tFQ/TkPz5h9DWqs8/V5oKwOC2srXFC8vmdGBwOYOlVc9WINPB2TuNLW1uyRJMyeyosLRy2eC0MIOupRmWyLRwitzS4gTT04+0nfWOQj7GKQBja916PyapMA114NiZu7UWJKQh+QeL23jUSiCYho0yys5U6PmmTAeCtjQay2dMwZR0YGfA6SqmZrO1tMgAFKcCtqvG0nb/7kONUCnmX9NsPjaWhvTguePdzVox74A4LBU1QNmfvuDdyRSIYqe4AdTs3dsJp4BV5ECevzpE7gexFDqY//su804NUPAOVloq76KOVfBM6z7ynRI2qgXPeVcx3wC3s1DsyNfGkneq59rFTv7+GHkf76HgXf0cJd+I3tZSwXP8TUHOJ7vtcsHz3PeR8xxulVDwvuIHiUieMdmrnS563vidGHlODt+eR8Er3vxNMs+gtt89W/TAQM4PP/BXL7ZHGLlGtm/f3FpfYqo8E4gdxbYHlTDPIM7p5RlsL0S+Ac7CfWp7kSDfBc5Fx/YIlW8Aq67tGch9RhkszxQw52CMY3k2iZwXo2F5tCTvYH+GMPcUGrsznAh5z816a3emFUreqc/Pjd3BMJF7Ly9ke8w7if56sjydyLxD2CoXPCLRlJzzupWixwjkO9kZWAVPUpicQ7RjouAt6tYb7CwVPc1I5xtVq10qeNR8ReYbgi0TBW82qym5xtbamaInXSmR6wy3PRQ+pWGeEe3VxeInFci1aLMjhY+hYI4RnQfLKHyrvvKSW5R4tSuFjxg0gswtsPXgLArfZFA... (truncated)",
+"approve": "data:image/webp;base64,UklGRuJYAABXRUJQVlA4WAoAAAAQAAAAoAEApQEAQUxQSNoVAAABnyckIBjg/2w1IpIcjjiMJLdtcA9QEey/YBkMriCi/xNgfwqsag4csUYC2JK5QdqQa64fWvO+n9wRKyjjiJnbvYCIDVzXkCaIoXsqBu6JgGtA30pyupaJzCpCPbXIIAfOd8LMdBdIORUVOWUqzu7uvuiyhVXXogC0IF+gJ7wjFIdt2waSpf23vjZO/xeIiAnIjxK3APQBuON5h6N/ml2OrnJJz11pM7csSgrnaUcp1QyZK0wsAQd8ci+CZmRbpHQQX9Lnah5u8FHNJiCAE7+2bSuSRNtW72OikZtDRHIuZlKZGTSSlsz4l0tcP8JrJbmHm9lYzGvMsWjviJgA29r+p40k/f6SLXPi2GFmqAoVTaoaZmaZ6Zx372mvZJ+5gmVmZuZt7qJEB5X0s6Mo5TqMiAnwtG17Gtm2bb2fHRmRTIMZSqPE/2/8BobJzMwMnZl7b9ySAjPQ4bAdtizpLTRu6ZQ0ahExAfh///+///+PrynnGIS6Let10frXDU7fTfvDfiwpYDm/ev4szfKiqBR/PUCunyk9eHAz356mEgN0uXvxq8VstphOZvO00MHPDbP1RrX9+DDkFIT4g7qZuipmg4tu9zKZpCrgibDQ3+t0cp6VBFT8yUIYXS5H/d7JSX+6crpUsbO3Pyx5JpekAPFnEgBoVT45u3Xr7En1NzNVnp3Mq4HJAML/nwCtWg5Of/Dx13W+ZmUHs8Np3uaS8LYToCkPt1kqpYOZXztdnLQCAwBBSYKtrd1NKq3qEGZkh+/+0LtLDpMEpaN4c2czKstShy6Rm7zjAw8qDpMExQUind2NOitKG7LMTOvkzVnWYdhKgcTtTZuvsipcBa3FYpQysL0CRBsbxTQtrE95uf3705BLbLVAopZKZqlLiea4H3IQtl0gLSwH1aGE34gNEPQoSG56ehN5gWAETQqA06GLvhRzi0GvcRoiPSk1XxH0KpBcIv3I7L251A0Apih+VD6bSGiYgk2dyBufpKBnvS6bDxWOylxXd+e7zYMqZyMLuma1Vjb8uPsPYuibVZqHn9JpX+iLMPPZOvT4e0cZ6Jzr0WQdeCqnHUE6A1eDmQk6bv8ggt5pJudJ0ClOG6buUJ3cXwYc1phFpDmAkxtd6zdhq+lAf9Xdd4Z+U97PsR1gh///sdtY9YEvdwCLV//fbcJuxcQu1O//Jb0m2wmJdgDt3d8rblO2CbuA5789Oo2IYiF3w+C3Z6exooDTbhj+cnKa9k5beB0AVkeniWLBdUhIrYrTIIrkOhDaXNFpCMH1qEcbcFpdk41HAaUYHrhNZdH4QsDM53tuU5rmAwVFdzPyGlvWbD4xdnxxDK81aXYNAPkd0wo3w4luPpr7o08h3M57xQNsMnJyYw8BN705JUE0+vrDqh10bpyWIKTBaO6fHyHk2ou35oSgucnRe0cIu+P3LhQanCjesnHgUb2Plmwwq2+O9xF6//P7f11JqSvK+H8+TIPPxaN/nEPfTIdThF5K2fZqpS2yBRt8MpNF2yfSFaS10wk9ZvMdb+RMBl0Ltr+wG3pyx2c5Bp1vfib08PqDJiOps9anjwKP2x+50Lq0P/PpdtgJBzEjIo0hPjjcCDtxwwNB61G70wo7Yc4k6FwgURQFHeY6BK0T0CYOOuAcEpD6AmitDTry6hoECa2pSoed5y+WEno368IEHTz77xU0b5O0DjvpZQVCGoxmFUVhJxlUaHiVdxB2s2HOZqOpJPBUk4Vho1lVtQMPRv0ajW5Sboee4WkpzTaTzdCzGhRotqVI6Kku5mST6VwQenl6UaPRDMLv5CRvtNpshJ/lRzOyuUhG4Uff7ms0OW34Qf+DFdlc1kYBaPL6pUWDR2T4we0bJdlYcVQjAA/enBIAmynSMQNQbffaIpBmYgjw4LXstoiGjkV8qD5oQxpK6... (truncated)",
+"confident": "data:image/webp;base64,UklGRthMAABXRUJQVlA4WAoAAAAQAAAAoAEApQEAQUxQSJgSAAABlyckIBjg/2w1IpL8jShoI0n53Xu+82/4GQRE9H8C3K1A3CUCwPs9ZJMPwN6wI9yjHduipfF+g2oPPvoVaTuAzwvs9nCGJ/IBcC4vGKdcXrA57w84jhS2j+2CH9kGjvgX2aSqCjNAJyiM27aRJPXf9qyd7PWOiAngpopzgEMeh/6ic15jnUiV02ZiTi6blhu0ma6EiPP0AZMbPhlgApXWu7btaSRJ23Zekh0OyOyMymIcZmZm5gXi5ZhZCmZmxsqirOzMokgKDpNsS9eP5m6VdQ3dd0RMgGdr25Y3sm3reT7++f/FtiyHAkxhjM7MzL2XuJfyMPoJZ68l9m6Qvs4U0vt9vRYRE4D/9///+///DGus60Q61uRsXddV1fC/EujCUBdd1+91OrFyVVFkabpaZozb/wuocuja+XzUDXXS73Zi7eqqyPPVbDpuS6+wjXnP1KPRbHkwnsyG2jutlQKI2TnXVOn0YDpuGo/4mO/C6HD1cnWwmJTOKUU8lgDG47IdL5YHi6H0iJtNjuNwtjo7O16NgzEEgH/0ZBnKhHo0noyCsdg85jZ7+Mlf/OHidBacAvAP/pMEqG3Rdn2nVXx6kLTicH31pc994kRHAyA8wwzmOj/Yvnptp9eZjNXR2ae+8MnrWSCA8GxkgG1xvP33k3nNDMbu+fmnv/zZV40m8WxmduXk9vXxtMxezfHrz332alFoEv/rzG5yenWx7EzWCoujy9uLcdAk3kZWYXZyejQuMlYzv7o+6R2Jt5VkmK7Xs1plqs7GyfXpYIm3mmR5eDypTJZSayeOxwZ8ywDQDAeL1mUolTyybhSxAwnlp+PCZCfLnUST2I2krevKZia7WjRg7FD62qus1BTHM0fYoSSNN5SkRTqvwT4BQGWMIOX3D2sm+DZSO5Yic7Q7ZoaPnbVCdHzzQQU/c1U2ImRefuE8cDd1Lz1/U0vQ9JOfGWFHU//ShTUB8mefe264q2jt8pm+E5+DT13X2NlEw4tDLT3V5acONXcWoDfPJY3wLN9clNjhRJ3T62RFpzm7myruMBB6w1h2Vp84KbDj9SOdyghOOL4aK+42onhgG8EZvVwV2Pmqp8tSbHhwMtbcdYQozjKxcYt1Sex+lZSzWmqqxdRjH8bm/lJq6nmt9wBBZbeOpSY0gXsADHN75ITGN57cA6Dyxk4tNN1BhIejIliZUZ2OekiAwEKTxPph4SC1KqKHAzd1R2hc49zDwS1tIjTcNP5jArh5QJCaurTeA+BotndGalBk/iMHmO0qFpt8VTN7DoDd37kAsc1mxgHMfnP5DR3LTTFeWgDkNbZ7+6cht+VoZJgJPmfMtnoQ3OpglMHvjOKq6UqOmz46cZ6z27c2IbrT3bHxGmNybQjZLcf35sxgXzHKq24gPG4+WjZg8hUwG8cQXm3rVQWfW1NLz+DUMHFMHuOsIzzxmVe9+mKX4HFrY+E59fqPv2EYwePcaJKd6NIH37CuiTyGRkF2By981Tr8ThqWRWf44rMREfmM13RRy86VPgh+78R1JTprpyJ4nhSxlRzq9BUA9hksKYgOaQJAfgPJDh7L8DnZKhYd2MaB4feqSWTHVA6e50pr2Sly673aCU+2tCDyGJMrmq7smFUNv3OTKi079aLxHOpUQXaLI8PsNS6zRHzSBj5nztK+8FTjSe01VHObCA+O7lTstwNN0jPZLpj9xVxMepDebH/cwOPNwvbFp9y9XYL9VS/QEx/cu5U6+NsuKyU/i9tH1mcFBLi4vVext9hVJEAYbc2Z/eWUBM2ujWp4mx1LkHn0Rs6eYrg6liCM/nZYOT8BdeNEaH7tRg72k7OVDGHnrxPrrVqIxn/dLcF+ghMie/NP48ZLDGdYhnD8+3+unPMQ4CDFdutnu5llDxFFUoTJH3/2aOkfJqW0kiL... (truncated)"
+[Output truncated: 132664/132664 characters]
