@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+.next/
 .env
 .env.*
 !.env.example
@@ -9,5 +10,7 @@ build/
 Thumbs.db
 .pytest_cache/
 __pycache__/
+
+.vercel
 
 .vercel

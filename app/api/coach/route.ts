@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+export const dynamic = "force-dynamic";
+
 const FALLBACK_MESSAGE =
   "Garde un rythme régulier et respecte tes pauses pour avancer tranquillement.";
 
